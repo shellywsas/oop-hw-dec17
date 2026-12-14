@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מבדק 11 — מדעי המחשב (ירושה ופולימורפיזם)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: #fdf2f8;
+      color: #3b0764;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: #fce7f3;
+      border-bottom: 1px solid #f9a8d4;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      color: #be185d;
+    }
+    .subtitle {
+      font-size: 12.5px;
+      color: #831843;
+    }
+    .nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 20px;
+      background: #fff1f2;
+      border-bottom: 1px solid #fbcfe8;
+    }
+    .pill {
+      border: 1px solid #f9a8d4;
+      background: #ffffff;
+      color: #9d174d;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill:hover { border-color: #db2777; background: #fdf2f8; }
+    .pill.active {
+      background: #ec4899;
+      border-color: #db2777;
+      color: #ffffff;
+    }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1520px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: #ffffff;
+      border: 1px solid #fbcfe8;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(219, 39, 119, 0.06);
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #9d174d;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #fce7f3;
+      padding-bottom: 8px;
+    }
+    .badge {
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #fce7f3;
+      color: #be185d;
+      border: 1px solid #f9a8d4;
+    }
+    .badge.ok { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+    .badge.compile { background: #ffe4e6; color: #9f1239; border-color: #fda4af; }
+    .badge.runtime { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+
+    pre {
+      margin: 0;
+      background: #fff9fb;
+      border: 1px solid #fbcfe8;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: #1f2937;
+      overflow-x: auto;
+      text-align: left;
+      direction: ltr;
+    }
+    .kw { color: #be185d; font-weight: 700; }
+    .cls { color: #7e22ce; font-weight: 700; }
+    .str { color: #059669; }
+    .num { color: #d97706; font-weight: 600; }
+    .cmt { color: #9ca3af; font-style: italic; }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .btn {
+      border: 1px solid #f9a8d4;
+      background: #ffffff;
+      color: #9d174d;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: #fdf2f8; border-color: #db2777; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary {
+      background: #ec4899;
+      border-color: #db2777;
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: #db2777; }
+    .btn-toggle {
+      background: #db2777;
+      border-color: #be185d;
+      color: #fff;
+    }
+    .btn-toggle.hidden-mode {
+      background: #9333ea;
+      border-color: #7e22ce;
+    }
+
+    .solution-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+    }
+    @media (max-width: 750px) {
+      .solution-grid { grid-template-columns: 1fr; }
+    }
+    .sub-box {
+      background: #fff9fb;
+      border: 1px solid #fbcfe8;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .sub-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #be185d;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .mem-list {
+      direction: ltr;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+    }
+    .mem-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ptrs {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 105px;
+    }
+    .ptr-tag {
+      background: #fce7f3;
+      color: #9d174d;
+      border: 1px solid #f9a8d4;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .obj-box {
+      flex: 1;
+      border: 2px solid #f472b6;
+      border-radius: 8px;
+      background: #ffffff;
+      overflow: hidden;
+      max-width: 190px;
+    }
+    .obj-box.type-Y { border-color: #c084fc; }
+    .obj-box.type-Z { border-color: #f472b6; }
+    .obj-head {
+      text-align: center;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-bottom: 1px solid #fce7f3;
+    }
+    .obj-box.type-Y .obj-head { background: #f3e8ff; color: #7e22ce; }
+    .obj-box.type-Z .obj-head { background: #fce7f3; color: #be185d; }
+    .obj-fields {
+      padding: 8px 10px;
+      line-height: 1.5;
+      color: #6b7280;
+      text-align: center;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      font-size: 12px;
+    }
+    .output-box {
+      direction: ltr;
+      text-align: left;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #047857;
+      font-weight: 600;
+      white-space: pre-wrap;
+    }
+    .output-box.err {
+      direction: rtl;
+      text-align: right;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      color: #be123c;
+    }
+    .explain-box {
+      background: #fff9fb;
+      border: 1px solid #fbcfe8;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: #374151;
+    }
+    .explain-box ul {
+      margin: 6px 0 0 0;
+      padding-right: 18px;
+    }
+    .explain-box li { margin-bottom: 6px; }
+    .code-inline {
+      direction: ltr;
+      display: inline-block;
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+      background: #fce7f3;
+      border: 1px solid #f9a8d4;
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: #9d174d;
+    }
+    .hidden-placeholder {
+      text-align: center;
+      padding: 36px 16px;
+      color: #9d174d;
+      border: 1px dashed #f9a8d4;
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff9fb;
+      cursor: pointer;
+    }
+    .note-banner {
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .tree-box {
+      direction: ltr;
+      text-align: center;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .tree-node {
+      padding: 6px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      border: 2px solid #f472b6;
+      background: #fff;
+    }
+    .tree-node.obj { border-color: #94a3b8; background: #f1f5f9; color: #334155; }
+    .tree-node.y { border-color: #c084fc; background: #f3e8ff; color: #7e22ce; }
+    .tree-node.z { border-color: #f472b6; background: #fce7f3; color: #be185d; }
+    .err-line {
+      background: #ffe4e6;
+      color: #be123c;
+      display: inline-block;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>מבדק 11 — מדעי המחשב (ירושה ופולימורפיזם)</h1>
+      <div class="subtitle">שאלון שני, מבדק 11 • המחלקות Y ו-Z + תמונות זיכרון, פלט, שגיאות קומפילציה וזמן ריצה</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button id="toggle-sol-btn" class="btn btn-toggle" onclick="toggleSolution()">הסתר פתרון (מצב תרגול)</button>
+    </div>
+  </header>
+
+  <div class="nav-pills" id="nav-pills"></div>
+
+  <main>
+    <!-- Left sticky column: Base Classes Y and Z -->
+    <section class="panel">
+      <div class="panel-title">
+        <span>המחלקות Y ו-Z</span>
+        <span class="badge">תמיד מול העיניים</span>
+      </div>
+      <div class="note-banner">
+        <strong>טיפ חשוב:</strong> לפני שמריצים בראש — בודקים קודם <strong>קומפילציה</strong> לפי <strong>טיפוס המצביע</strong> (הסוג שבצד שמאל), ורק אחר כך <strong>זמן ריצה</strong> לפי <strong>העצם האמיתי בזיכרון</strong> (<code dir="ltr">new ...</code>).
+      </div>
+      <pre dir="ltr"><span class="kw">public class</span> <span class="cls">Y</span> {
+    <span class="kw">public</span> Y() {
+        System.out.println(<span class="str">"ctor Y"</span>);
+    }
+
+    <span class="kw">public void</span> do1(<span class="kw">int</span> x) {
+        System.out.println(<span class="str">"Y do1 int "</span> + x);
+    }
+
+    <span class="kw">public void</span> do1(String str) {
+        System.out.println(<span class="str">"Y do1 String "</span> + str);
+    }
+
+    <span class="kw">public void</span> do2(<span class="kw">int</span> x) {
+        System.out.println(<span class="str">"Y do2 "</span> + x);
+        do1(x);
+    }
+}
+
+<span class="kw">public class</span> <span class="cls">Z</span> <span class="kw">extends</span> <span class="cls">Y</span> {
+    <span class="kw">public</span> Z() {
+        System.out.println(<span class="str">"ctor Z"</span>);
+    }
+
+    <span class="kw">public void</span> do1(<span class="kw">int</span> x) {
+        System.out.println(<span class="str">"Z do1 int "</span> + x);
+    }
+
+    <span class="kw">public void</span> do2() {
+        System.out.println(<span class="str">"Z do2"</span>);
+        do1(<span class="num">2</span>);
+    }
+
+    <span class="kw">public void</span> do3(<span class="kw">int</span> x) {
+        System.out.println(<span class="str">"Z do3 "</span> + x);
+        do1(<span class="num">3</span>);
+    }
+}</pre>
+    </section>
+
+    <!-- Right column: Interactive View -->
+    <section class="right-col">
+      <div class="panel" id="content-panel"></div>
+    </section>
+  </main>
+
+  <script>
+    const sections = [
+      {
+        id: 'overview',
+        pill: 'עץ ירושה + כללים',
+        title: 'עץ הירושה וכללי זהב למבדק 11',
+        type: 'overview'
+      },
+      {
+        id: 1,
+        pill: 'סעיף 1 ✓',
+        title: 'סעיף 1',
+        status: 'ok',
+        statusLabel: 'תקין ✓',
+        codeHtml: '<span class="cls">Z</span> z = <span class="kw">new</span> <span class="cls">Z</span>();\nz.do1(<span class="str">"str"</span>);',
+        memory: [
+          { ptrs: ['&lt;Z&gt; z →'], objClass: 'Z', typeClass: 'type-Z' }
+        ],
+        output: 'ctor Y\nctor Z\nY do1 String str',
+        explain: `
+          <ul>
+            <li><strong>בנאים:</strong> בשורה 1 נוצר עצם מסוג <span class="code-inline">Z</span>. הבנאי של <span class="code-inline">Z</span> קורא אוטומטית קודם ל־<span class="code-inline">super()</span> (מדפיס <span class="code-inline">ctor Y</span>) ורק אז מבצע את גוף הבנאי של <span class="code-inline">Z</span> (מדפיס <span class="code-inline">ctor Z</span>).</li>
+            <li><strong>למה <span class="code-inline">z.do1("str")</span> זו לא שגיאה?</strong> למרות שב־<span class="code-inline">Z</span> כתובה רק <span class="code-inline">do1(int x)</span>, המחלקה <span class="code-inline">Z</span> <strong>יורשת</strong> מ־<span class="code-inline">Y</span> גם את <span class="code-inline">do1(String str)</span>! לכן יש ב־<span class="code-inline">Z</span> העמסה (Overloading) של שתי פעולות <span class="code-inline">do1</span>.</li>
+            <li><strong>ביצוע:</strong> מכיוון שהעברנו מחרוזת, מופעלת <span class="code-inline">do1(String str)</span> שירשה מ־<span class="code-inline">Y</span> ומודפס <span class="code-inline">Y do1 String str</span>.</li>
+          </ul>`
+      },
+      {
+        id: 2,
+        pill: 'סעיף 2 ✓',
+        title: 'סעיף 2',
+        status: 'ok',
+        statusLabel: 'תקין ✓',
+        codeHtml: '<span class="cls">Z</span> z = <span class="kw">new</span> <span class="cls">Z</span>();\n<span class="cls">Y</span> y = z;\ny.do1(<span class="str">"str"</span>);',
+        memory: [
+          { ptrs: ['&lt;Z&gt; z →', '&lt;Y&gt; y →'], objClass: 'Z', typeClass: 'type-Z' }
+        ],
+        output: 'ctor Y\nctor Z\nY do1 String str',
+        explain: `
+          <ul>
+            <li><strong>הצבה מותרת (Upcasting):</strong> <span class="code-inline">y</span> הוא מצביע מטיפוס האב <span class="code-inline">Y</span>, ומותר להצביע איתו על עצם <span class="code-inline">Z</span> (אותו עצם שאליו מצביע <span class="code-inline">z</span>).</li>
+            <li><strong>קומפילציה:</strong> בודקים את <span class="code-inline">Y</span> — יש בה <span class="code-inline">do1(String str)</span>, אז הקוד תקין.</li>
+            <li><strong>זמן ריצה:</strong> העצם הוא <span class="code-inline">Z</span>, שלא דרסה את <span class="code-inline">do1(String)</span>, ולכן רצה הפעולה של <span class="code-inline">Y</span>.</li>
+          </ul>`
+      },
+      {
+        id: 3,
+        pill: 'סעיף 3 ✗',
+        title: 'סעיף 3',
+        status: 'runtime',
+        statusLabel: 'שגיאת זמן ריצה ✗',
+        codeHtml: '<span class="cls">Y</span> y = <span class="kw">new</span> <span class="cls">Y</span>();\n<span class="err-line"><span class="cls">Z</span> z = (<span class="cls">Z</span>) y;</span>\nz.do1(<span class="num">2</span>);',
+        memory: [
+          { ptrs: ['&lt;Y&gt; y →'], objClass: 'Y', typeClass: 'type-Y' }
+        ],
+        memNote: 'בשורה 2 נזרקת ClassCastException — z לא נוצר!',
+        output: 'ctor Y\n[שגיאת זמן ריצה: ClassCastException בשורה 2]',
+        outputIsError: true,
+        explain: `
+          <ul>
+            <li><strong>שורה 1:</strong> נוצר עצם אמיתי מסוג <span class="code-inline">Y</span> ומודפס <span class="code-inline">ctor Y</span>.</li>
+            <li><strong>למה עובר קומפילציה?</strong> כי כתבנו המרה מפורשת <span class="code-inline">(Z) y</span>, ו־<span class="code-inline">Z</span> יורשת מ־<span class="code-inline">Y</span> — אז הקומפיילר מאשר "על תנאי".</li>
+            <li><strong>למה נופל בזמן ריצה?</strong> בזמן ריצה בודקים מה העצם האמיתי בזיכרון. העצם הוא <span class="code-inline">Y</span> (ולא <span class="code-inline">Z</span>!), ואי אפשר להפוך אב לבן — לכן נזרקת <span class="code-inline">ClassCastException</span>.</li>
+          </ul>`
+      },
+      {
+        id: 4,
+        pill: 'סעיף 4 ✓',
+        title: 'סעיף 4',
+        status: 'ok',
+        statusLabel: 'תקין ✓',
+        codeHtml: '<span class="cls">Y</span> yz = <span class="kw">new</span> <span class="cls">Z</span>();\nyz.do1(<span class="str">"str"</span>);',
+        memory: [
+          { ptrs: ['&lt;Y&gt; yz →'], objClass: 'Z', typeClass: 'type-Z' }
+        ],
+        output: 'ctor Y\nctor Z\nY do1 String str',
+        explain: `
+          <ul>
+            <li><strong>יצירה:</strong> <span class="code-inline">yz</span> מטיפוס <span class="code-inline">Y</span> מצביע על עצם <span class="code-inline">Z</span> (מדפיס <span class="code-inline">ctor Y</span> ואז <span class="code-inline">ctor Z</span>).</li>
+            <li><strong>קומפילציה:</strong> בודקים לפי טיפוס המצביע <span class="code-inline">Y</span> — יש בו <span class="code-inline">do1(String str)</span>, ולכן עובר קומפילציה.</li>
+            <li><strong>זמן ריצה:</strong> העצם הוא <span class="code-inline">Z</span>, שלא דרסה את <span class="code-inline">do1(String)</span>, ולכן מופעלת הפעולה של <span class="code-inline">Y</span>.</li>
+          </ul>`
+      },
+      {
+        id: 5,
+        pill: 'סעיף 5 ✗',
+        title: 'סעיף 5',
+        status: 'compile',
+        statusLabel: 'שגיאת קומפילציה ✗',
+        codeHtml: '<span class="cls">Y</span> yz = <span class="kw">new</span> <span class="cls">Z</span>();\n<span class="err-line">yz.do3(<span class="num">4</span>);</span>',
+        memory: null,
+        output: 'אין פלט — שגיאת קומפילציה בשורה 2',
+        outputIsError: true,
+        explain: `
+          <ul>
+            <li><strong>סוג השגיאה:</strong> שגיאת קומפילציה! הקוד כלל לא רץ ולכן אין תמונת זיכרון ואין פלט.</li>
+            <li><strong>הסיבה:</strong> המצביע <span class="code-inline">yz</span> הוא מטיפוס <span class="code-inline">Y</span>. בזמן קומפילציה מחפשים את <span class="code-inline">do3(int)</span> במחלקה <span class="code-inline">Y</span> — אבל <span class="code-inline">do3</span> קיימת <strong>רק ב־<span class="code-inline">Z</span></strong> ולא ב־<span class="code-inline">Y</span>!</li>
+            <li><strong>איך לתקן?</strong> באמצעות המרה: <span class="code-inline">((Z) yz).do3(4);</span>.</li>
+          </ul>`
+      },
+      {
+        id: 6,
+        pill: 'סעיף 6 ✓',
+        title: 'סעיף 6',
+        status: 'ok',
+        statusLabel: 'תקין ✓',
+        codeHtml: '<span class="cls">Z</span> z = <span class="kw">new</span> <span class="cls">Z</span>();\nz.do2();',
+        memory: [
+          { ptrs: ['&lt;Z&gt; z →'], objClass: 'Z', typeClass: 'type-Z' }
+        ],
+        output: 'ctor Y\nctor Z\nZ do2\nZ do1 int 2',
+        explain: `
+          <ul>
+            <li><strong>שורה 1:</strong> נוצר עצם <span class="code-inline">Z</span> (<span class="code-inline">ctor Y</span>, <span class="code-inline">ctor Z</span>).</li>
+            <li><strong>שורה 2:</strong> מופעלת <span class="code-inline">do2()</span> שב־<span class="code-inline">Z</span> (מדפיסה <span class="code-inline">Z do2</span>).</li>
+            <li><strong>קריאה פנימית ל־<span class="code-inline">do1(2)</span>:</strong> בתוך <span class="code-inline">do2()</span> יש קריאה ל־<span class="code-inline">do1(2)</span>. בגלל שהעצם הוא <span class="code-inline">Z</span>, מופעלת <span class="code-inline">do1(int x)</span> שנדרסה ב־<span class="code-inline">Z</span> ומודפס <span class="code-inline">Z do1 int 2</span>.</li>
+          </ul>`
+      },
+      {
+        id: 7,
+        pill: 'סעיף 7 ✗',
+        title: 'סעיף 7',
+        status: 'compile',
+        statusLabel: 'שגיאת קומפילציה ✗',
+        codeHtml: '<span class="err-line"><span class="cls">Z</span> yz = <span class="kw">new</span> <span class="cls">Y</span>();</span>\nyz.do2();',
+        memory: null,
+        output: 'אין פלט — שגיאת קומפילציה בשורה 1',
+        outputIsError: true,
+        explain: `
+          <ul>
+            <li><strong>סוג השגיאה:</strong> שגיאת קומפילציה בשורה 1 (<span class="code-inline">incompatible types: Y cannot be converted to Z</span>).</li>
+            <li><strong>הסיבה:</strong> מנסים לשים עצם מסוג האב <span class="code-inline">Y</span> בתוך מצביע מסוג הבן <span class="code-inline">Z</span>. מצביע של תת-מחלקה לא יכול להצביע על עצם של מחלקת האב.</li>
+          </ul>`
+      },
+      {
+        id: 8,
+        pill: 'סעיף 8 ✗',
+        title: 'סעיף 8',
+        status: 'compile',
+        statusLabel: 'שגיאת קומפילציה ✗',
+        codeHtml: '<span class="cls">Y</span> yz = <span class="kw">new</span> <span class="cls">Z</span>();\n<span class="err-line">yz.do2();</span>',
+        memory: null,
+        output: 'אין פלט — שגיאת קומפילציה בשורה 2',
+        outputIsError: true,
+        explain: `
+          <ul>
+            <li><strong>סוג השגיאה:</strong> שגיאת קומפילציה בשורה 2!</li>
+            <li><strong>המלכודת הקלאסית:</strong> המצביע <span class="code-inline">yz</span> הוא מטיפוס <span class="code-inline">Y</span>. ב־<span class="code-inline">Y</span> יש פעולה בשם <span class="code-inline">do2(int x)</span> שמקבלת <span class="code-inline">int</span>, אבל <strong>אין ב־<span class="code-inline">Y</span> פעולה <span class="code-inline">do2()</span> בלי פרמטרים</strong>! (היא קיימת רק ב־<span class="code-inline">Z</span>).</li>
+            <li>לכן הקומפיילר לא מאשר לקרוא ל־<span class="code-inline">yz.do2()</span> בלי המרה ל־<span class="code-inline">Z</span>.</li>
+          </ul>`
+      },
+      {
+        id: 9,
+        pill: 'סעיף 9 ✓',
+        title: 'סעיף 9',
+        status: 'ok',
+        statusLabel: 'תקין ✓',
+        codeHtml: '<span class="cls">Y</span> yz = <span class="kw">new</span> <span class="cls">Z</span>();\n((<span class="cls">Z</span>) yz).do2();',
+        memory: [
+          { ptrs: ['&lt;Y&gt; yz →'], objClass: 'Z', typeClass: 'type-Z' }
+        ],
+        output: 'ctor Y\nctor Z\nZ do2\nZ do1 int 2',
+        explain: `
+          <ul>
+            <li><strong>השוואה לסעיף 8:</strong> כאן כן ביצעו המרה <span class="code-inline">((Z) yz)</span> לפני הקריאה ל־<span class="code-inline">do2()</span>.</li>
+            <li><strong>קומפילציה:</strong> תקין כי ב־<span class="code-inline">Z</span> קיימת <span class="code-inline">do2()</span>.</li>
+            <li><strong>זמן ריצה:</strong> העצם האמיתי בזיכרון הוא אכן <span class="code-inline">Z</span>, ולכן ההמרה מצליחה ומופעלת <span class="code-inline">do2()</span> של <span class="code-inline">Z</span> (שמדפיסה <span class="code-inline">Z do2</span> ואז קוראת ל־<span class="code-inline">do1(2)</span> של <span class="code-inline">Z</span>).</li>
+          </ul>`
+      },
+      {
+        id: 10,
+        pill: 'סעיף 10 ✓',
+        title: 'סעיף 10',
+        status: 'ok',
+        statusLabel: 'תקין ✓',
+        codeHtml: '<span class="cls">Y</span> yz = <span class="kw">new</span> <span class="cls">Z</span>();\n((<span class="cls">Z</span>) yz).do1(<span class="str">"hh"</span>);',
+        memory: [
+          { ptrs: ['&lt;Y&gt; yz →'], objClass: 'Z', typeClass: 'type-Z' }
+        ],
+        output: 'ctor Y\nctor Z\nY do1 String hh',
+        explain: `
+          <ul>
+            <li><strong>המרה:</strong> העצם בזיכרון הוא <span class="code-inline">Z</span>, ולכן ההמרה <span class="code-inline">(Z) yz</span> מצליחה.</li>
+            <li><strong>ירושה:</strong> כיוון ש־<span class="code-inline">Z</span> יורשת מ־<span class="code-inline">Y</span> את <span class="code-inline">do1(String str)</span>, מותר לקרוא ל־<span class="code-inline">do1("hh")</span> גם דרך טיפוס <span class="code-inline">Z</span>, ומופעלת הגרסה של <span class="code-inline">Y</span>.</li>
+          </ul>`
+      }
+    ];
+
+    let currentIdx = 0;
+    let showSolution = true;
+
+    function toggleSolution() {
+      showSolution = !showSolution;
+      const btn = document.getElementById('toggle-sol-btn');
+      if (showSolution) {
+        btn.textContent = 'הסתר פתרון (מצב תרגול)';
+        btn.classList.remove('hidden-mode');
+      } else {
+        btn.textContent = 'הצג פתרון';
+        btn.classList.add('hidden-mode');
+      }
+      renderContent();
+    }
+
+    function selectSection(idx) {
+      currentIdx = idx;
+      renderNav();
+      renderContent();
+    }
+
+    function renderNav() {
+      const nav = document.getElementById('nav-pills');
+      nav.innerHTML = sections.map((s, idx) => `
+        <button class="pill ${idx === currentIdx ? 'active' : ''}" onclick="selectSection(${idx})">${s.pill}</button>
+      `).join('');
+    }
+
+    function renderOverview() {
+      return `
+        <div class="top-bar">
+          <div style="font-size:17px; font-weight:700; color:#be185d;">עץ הירושה וכללי זהב למבדק 11</div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-primary" onclick="selectSection(1)">התחל בסעיף 1 ←</button>
+          </div>
+        </div>
+
+        <div class="solution-grid">
+          <div class="sub-box">
+            <div class="sub-title"><span>עץ הירושה</span></div>
+            <div class="tree-box">
+              <div class="tree-node obj">Object</div>
+              <div>▲</div>
+              <div class="tree-node y">Y</div>
+              <div style="font-size:11px; color:#6b7280;">do1(int), do1(String), do2(int)</div>
+              <div>▲</div>
+              <div class="tree-node z">Z</div>
+              <div style="font-size:11px; color:#6b7280;">do1(int) [דריסה], do2() [העמסה], do3(int)</div>
+            </div>
+          </div>
+
+          <div class="sub-box">
+            <div class="sub-title"><span>הסדר הקבוע בבחינה</span></div>
+            <div class="explain-box" style="border:none; padding:0; background:transparent; font-size:13px;">
+              <ul>
+                <li><strong>1. בדיקת קומפילציה:</strong> מסתכלים רק על <strong>טיפוס המצביע</strong> (מה שכתוב משמאל או בהמרה <span class="code-inline">(Z)</span>). האם הפעולה והפרמטרים קיימים שם או במחלקת האב?</li>
+                <li><strong>2. בדיקת המרה בזמן ריצה:</strong> אם יש <span class="code-inline">(Z) y</span>, בודקים אם העצם האמיתי בזיכרון הוא באמת <span class="code-inline">Z</span>.</li>
+                <li><strong>3. פולימורפיזם:</strong> איזו פעולה תרוץ? לפי <strong>העצם האמיתי בזיכרון</strong> (אם דרס — של הבן, אחרת — של האב).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderContent() {
+      const panel = document.getElementById('content-panel');
+      const sec = sections[currentIdx];
+
+      if (sec.type === 'overview') {
+        panel.innerHTML = renderOverview();
+        return;
+      }
+
+      const memHtml = sec.memory
+        ? `<div class="mem-list">
+            ${sec.memory.map(m => `
+              <div class="mem-row">
+                <div class="ptrs">${m.ptrs.map(p => `<div class="ptr-tag">${p}</div>`).join('')}</div>
+                <div class="obj-box ${m.typeClass}">
+                  <div class="obj-head">${m.objClass}</div>
+                  <div class="obj-fields">(אין שדות במחלקה)</div>
+                </div>
+              </div>
+            `).join('')}
+            ${sec.memNote ? `<div style="font-family:Segoe UI, sans-serif; color:#b45309; font-weight:600; font-size:12px;">${sec.memNote}</div>` : ''}
+          </div>`
+        : `<div style="color:#be123c; font-size:13px; text-align:center; padding:18px 8px;">אין תמונת זיכרון — הקוד לא עבר קומפילציה</div>`;
+
+      const solHtml = showSolution ? `
+        <div class="solution-grid">
+          <div class="sub-box">
+            <div class="sub-title">
+              <span>תמונת זיכרון</span>
+              <span class="badge ${sec.status}">${sec.statusLabel}</span>
+            </div>
+            ${memHtml}
+          </div>
+          <div class="sub-box">
+            <div class="sub-title"><span>פלט:</span></div>
+            <div class="output-box ${sec.outputIsError ? 'err' : ''}">${sec.output}</div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <strong style="color:#be185d;">הסבר מלא:</strong>
+          ${sec.explain}
+        </div>
+      ` : `
+        <div class="hidden-placeholder" onclick="toggleSolution()">
+          הפתרון מוסתר במצב תרגול. נסי לפתור קודם במחברת ולחצי כאן (או על הכפתור למעלה) כדי לגלות את הפתרון!
+        </div>
+      `;
+
+      panel.innerHTML = `
+        <div class="top-bar">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:17px; font-weight:700; color:#be185d;">${sec.title}</span>
+            ${showSolution ? `<span class="badge ${sec.status}">${sec.statusLabel}</span>` : ''}
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" ${currentIdx <= 1 ? 'disabled' : ''} onclick="selectSection(${currentIdx - 1})">→ הקודם</button>
+            <button class="btn btn-primary" ${currentIdx >= sections.length - 1 ? 'disabled' : ''} onclick="selectSection(${currentIdx + 1})">הבא ←</button>
+          </div>
+        </div>
+
+        <pre dir="ltr">${sec.codeHtml}</pre>
+        ${solHtml}
+      `;
+    }
+
+    renderNav();
+    renderContent();
+  </script>
+</body>
+</html>

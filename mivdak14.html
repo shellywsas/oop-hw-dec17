@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מבדק 14 — מדעי המחשב (ירושה, הכלה ו-static)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: #fdf2f8;
+      color: #3b0764;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: #fce7f3;
+      border-bottom: 1px solid #f9a8d4;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      color: #be185d;
+    }
+    .subtitle {
+      font-size: 12.5px;
+      color: #831843;
+    }
+    .nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 20px;
+      background: #fff1f2;
+      border-bottom: 1px solid #fbcfe8;
+    }
+    .pill {
+      border: 1px solid #f9a8d4;
+      background: #ffffff;
+      color: #9d174d;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill:hover { border-color: #db2777; background: #fdf2f8; }
+    .pill.active {
+      background: #ec4899;
+      border-color: #db2777;
+      color: #ffffff;
+    }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 410px 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1540px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: #ffffff;
+      border: 1px solid #fbcfe8;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(219, 39, 119, 0.06);
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #9d174d;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #fce7f3;
+      padding-bottom: 8px;
+    }
+    .badge {
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #fce7f3;
+      color: #be185d;
+      border: 1px solid #f9a8d4;
+    }
+    pre {
+      margin: 0;
+      background: #fff9fb;
+      border: 1px solid #fbcfe8;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      line-height: 1.44;
+      color: #1f2937;
+      overflow-x: auto;
+      text-align: left;
+      direction: ltr;
+    }
+    .kw { color: #be185d; font-weight: 700; }
+    .cls { color: #7e22ce; font-weight: 700; }
+    .str { color: #059669; }
+    .num { color: #d97706; font-weight: 600; }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .btn {
+      border: 1px solid #f9a8d4;
+      background: #ffffff;
+      color: #9d174d;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: #fdf2f8; border-color: #db2777; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary {
+      background: #ec4899;
+      border-color: #db2777;
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: #db2777; }
+    .btn-toggle {
+      background: #db2777;
+      border-color: #be185d;
+      color: #fff;
+    }
+    .btn-toggle.hidden-mode {
+      background: #9333ea;
+      border-color: #7e22ce;
+    }
+    .solution-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 14px;
+    }
+    @media (max-width: 780px) {
+      .solution-grid { grid-template-columns: 1fr; }
+    }
+    .sub-box {
+      background: #fff9fb;
+      border: 1px solid #fbcfe8;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .sub-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #be185d;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .static-chip {
+      direction: ltr;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+    }
+    .mem-list {
+      direction: ltr;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-family: Consolas, monospace;
+      font-size: 12.2px;
+    }
+    .mem-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ptrs {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 102px;
+    }
+    .ptr-tag {
+      background: #fce7f3;
+      color: #9d174d;
+      border: 1px solid #f9a8d4;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .obj-box {
+      flex: 1;
+      border: 2px solid #f472b6;
+      border-radius: 8px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+    .obj-box.type-First { border-color: #c084fc; }
+    .obj-box.type-Second { border-color: #f472b6; }
+    .obj-box.type-Third { border-color: #38bdf8; }
+    .obj-head {
+      text-align: center;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-bottom: 1px solid #fce7f3;
+    }
+    .obj-box.type-First .obj-head { background: #f3e8ff; color: #7e22ce; }
+    .obj-box.type-Second .obj-head { background: #fce7f3; color: #be185d; }
+    .obj-box.type-Third .obj-head { background: #e0f2fe; color: #0369a1; }
+    .obj-fields {
+      padding: 6px 10px;
+      line-height: 1.5;
+      color: #1f2937;
+    }
+    .output-box {
+      direction: ltr;
+      text-align: left;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #047857;
+      font-weight: 600;
+      white-space: pre-wrap;
+    }
+    .explain-box {
+      background: #fff9fb;
+      border: 1px solid #fbcfe8;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: #374151;
+    }
+    .explain-box ul {
+      margin: 6px 0 0 0;
+      padding-right: 18px;
+    }
+    .explain-box li { margin-bottom: 6px; }
+    .code-inline {
+      direction: ltr;
+      display: inline-block;
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+      background: #fce7f3;
+      border: 1px solid #f9a8d4;
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: #9d174d;
+    }
+    .hidden-placeholder {
+      text-align: center;
+      padding: 36px 16px;
+      color: #9d174d;
+      border: 1px dashed #f9a8d4;
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff9fb;
+      cursor: pointer;
+    }
+    .note-banner {
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .tree-box {
+      direction: ltr;
+      text-align: center;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .tree-node {
+      padding: 6px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      border: 2px solid #f472b6;
+      background: #fff;
+    }
+    .tree-node.obj { border-color: #94a3b8; background: #f1f5f9; color: #334155; }
+    .tree-node.first { border-color: #c084fc; background: #f3e8ff; color: #7e22ce; }
+    .tree-node.second { border-color: #f472b6; background: #fce7f3; color: #be185d; }
+    .tree-node.third { border-color: #38bdf8; background: #e0f2fe; color: #0369a1; }
+    .hl-line {
+      background: #fce7f3;
+      color: #9d174d;
+      font-weight: 700;
+      border-radius: 4px;
+      padding: 0 4px;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>מבדק 14 — מדעי המחשב (ירושה, הכלה ו-static)</h1>
+      <div class="subtitle">שאלון שני, מבדק 14 • המחלקות First, Second, Third + מעקב מלא אחר Driver.main</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button id="toggle-sol-btn" class="btn btn-toggle" onclick="toggleSolution()">הסתר פתרון (מצב תרגול)</button>
+    </div>
+  </header>
+
+  <div class="nav-pills" id="nav-pills"></div>
+
+  <main>
+    <!-- Left sticky column: Base Classes -->
+    <section class="panel">
+      <div class="panel-title">
+        <span>המחלקות First, Second, Third</span>
+        <span class="badge">תמיד מול העיניים</span>
+      </div>
+      <div class="note-banner">
+        <strong>שימי לב לשני הקשרים:</strong>
+        <code dir="ltr">Second</code> <strong>יורשת</strong> מ־<code dir="ltr">First</code>, אבל <code dir="ltr">Third</code> <strong>לא</strong> יורשת — היא <strong>מכילה</strong> מערך <code dir="ltr">First[] arr</code>!
+      </div>
+      <pre dir="ltr"><span class="kw">public class</span> <span class="cls">First</span> {
+    <span class="kw">public static int</span> count = <span class="num">0</span>;
+    <span class="kw">private</span> String str;
+
+    <span class="kw">public</span> First(String str) {
+        count++;
+        <span class="kw">this</span>.str = str;
+    }
+
+    <span class="kw">public</span> First(First g) {
+        count++;
+        <span class="kw">this</span>.str = <span class="str">"Copy"</span> + g.str;
+    }
+
+    <span class="kw">public void</span> setStr(String str) { <span class="kw">this</span>.str = str; }
+
+    <span class="kw">public void</span> print() {
+        System.out.println(<span class="str">"First"</span> + <span class="kw">this</span>.str);
+    }
+}
+
+<span class="kw">public class</span> <span class="cls">Second</span> <span class="kw">extends</span> <span class="cls">First</span> {
+    <span class="kw">private</span> First f;
+
+    <span class="kw">public</span> Second(First fx, First fy) {
+        <span class="kw">super</span>(fx);
+        <span class="kw">this</span>.f = fy;
+    }
+
+    <span class="kw">public void</span> setStr(String str) {
+        <span class="kw">super</span>.setStr(str);
+        <span class="kw">this</span>.f = <span class="kw">new</span> First(str);
+    }
+
+    <span class="kw">public void</span> print() {
+        System.out.println(<span class="str">"Second"</span>);
+        <span class="kw">super</span>.print();
+        <span class="kw">this</span>.f.print();
+    }
+}
+
+<span class="kw">public class</span> <span class="cls">Third</span> {
+    <span class="kw">private int</span> curr;
+    <span class="kw">private</span> First[] arr;
+
+    <span class="kw">public</span> Third(<span class="kw">int</span> count) {
+        curr = <span class="num">0</span>;
+        arr = <span class="kw">new</span> First[count];
+    }
+
+    <span class="kw">public void</span> print() {
+        <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; curr; i++)
+            arr[i].print();
+    }
+
+    <span class="kw">public void</span> add(First s) {
+        <span class="kw">if</span> (curr &lt; arr.length) {
+            arr[curr] = s;
+            curr++;
+        }
+    }
+}</pre>
+    </section>
+
+    <!-- Right column -->
+    <section class="right-col">
+      <div class="panel" id="content-panel"></div>
+    </section>
+  </main>
+
+  <script>
+    const driverLines = [
+      'First f1 = new First("One");',
+      'First f2 = new First("Two");',
+      'First f3 = new First(f2);',
+      'Second s1 = new Second(f1, f3);',
+      'Third t = new Third(First.count);',
+      't.add(f1);',
+      't.add(f2);',
+      't.add(s1);',
+      'System.out.println("---");',
+      'System.out.println(First.count);',
+      't.print();',
+      'System.out.println("---");',
+      'f1.setStr("Five");',
+      'System.out.println(First.count);',
+      't.print();'
+    ];
+
+    const steps = [
+      {
+        pill: 'א. תרשים היררכיה',
+        title: "סעיף א' — תרשים היררכיה בין המחלקות",
+        type: 'hierarchy'
+      },
+      {
+        pill: 'ב. שלב 1 (f1, f2, f3)',
+        title: 'שלב 1 — יצירת f1, f2, f3',
+        hlRange: [0, 2],
+        staticText: 'First.count = 0̸, 1̸, 2̸, 3',
+        memory: [
+          { ptrs: ['&lt;First&gt; f1 →'], objClass: 'First', typeClass: 'type-First', fields: ['str = "One"'] },
+          { ptrs: ['&lt;First&gt; f2 →'], objClass: 'First', typeClass: 'type-First', fields: ['str = "Two"'] },
+          { ptrs: ['&lt;First&gt; f3 →'], objClass: 'First', typeClass: 'type-First', fields: ['str = "CopyTwo"'] }
+        ],
+        output: '(עדיין אין פלט)',
+        explain: `
+          <ul>
+            <li><span class="code-inline">f1</span>: בנאי רגיל — <span class="code-inline">First.count</span> עולה ל־<strong>1</strong>, <span class="code-inline">str = "One"</span>.</li>
+            <li><span class="code-inline">f2</span>: בנאי רגיל — <span class="code-inline">First.count</span> עולה ל־<strong>2</strong>, <span class="code-inline">str = "Two"</span>.</li>
+            <li><span class="code-inline">f3</span>: בנאי העתקה <span class="code-inline">First(f2)</span> — <span class="code-inline">First.count</span> עולה ל־<strong>3</strong>, ו־<span class="code-inline">str = "Copy" + f2.str = "CopyTwo"</span>.</li>
+          </ul>`
+      },
+      {
+        pill: 'ב. שלב 2 (s1, t, add)',
+        title: 'שלב 2 — יצירת s1, t והוספה למערך',
+        hlRange: [3, 7],
+        staticText: 'First.count = 0̸, 1̸, 2̸, 3̸, 4',
+        memory: [
+          { ptrs: ['&lt;First&gt; f1 →', 'arr[0] →'], objClass: 'First', typeClass: 'type-First', fields: ['str = "One"'] },
+          { ptrs: ['&lt;First&gt; f2 →', 'arr[1] →'], objClass: 'First', typeClass: 'type-First', fields: ['str = "Two"'] },
+          { ptrs: ['&lt;First&gt; f3 →', 's1.f →'], objClass: 'First', typeClass: 'type-First', fields: ['str = "CopyTwo"'] },
+          { ptrs: ['&lt;Second&gt; s1 →', 'arr[2] →'], objClass: 'Second', typeClass: 'type-Second', fields: ['str = "CopyOne"', 'f → (מצביע ל-f3)'] },
+          { ptrs: ['&lt;Third&gt; t →'], objClass: 'Third', typeClass: 'type-Third', fields: ['curr = 0̸, 1̸, 2̸, 3', 'arr = [→f1, →f2, →s1, null]'] }
+        ],
+        output: '(עדיין אין פלט)',
+        explain: `
+          <ul>
+            <li><span class="code-inline">s1</span>: קורא ל־<span class="code-inline">super(f1)</span> (בנאי העתקה ב־<span class="code-inline">First</span>!) — <span class="code-inline">First.count</span> עולה ל־<strong>4</strong>, <span class="code-inline">s1.str = "CopyOne"</span>, ו־<span class="code-inline">s1.f</span> מצביע לאותו עצם של <span class="code-inline">f3</span>.</li>
+            <li><span class="code-inline">t = new Third(4)</span>: יוצר מערך <span class="code-inline">arr</span> בגודל 4 ו־<span class="code-inline">curr = 0</span>.</li>
+            <li><span class="code-inline">t.add(...)</span>: מכניס את <span class="code-inline">f1</span>, <span class="code-inline">f2</span> ו־<span class="code-inline">s1</span> לתאים 0, 1, 2 (מותר כי <span class="code-inline">Second</span> יורשת מ־<span class="code-inline">First</span>!), ו־<span class="code-inline">curr = 3</span>.</li>
+          </ul>`
+      },
+      {
+        pill: 'ב. שלב 3 (הדפסה ראשונה)',
+        title: 'שלב 3 — הדפסה ראשונה של t.print()',
+        hlRange: [8, 10],
+        staticText: 'First.count = 0̸, 1̸, 2̸, 3̸, 4',
+        memory: [
+          { ptrs: ['&lt;First&gt; f1 →', 'arr[0] →'], objClass: 'First', typeClass: 'type-First', fields: ['str = "One"'] },
+          { ptrs: ['&lt;First&gt; f2 →', 'arr[1] →'], objClass: 'First', typeClass: 'type-First', fields: ['str = "Two"'] },
+          { ptrs: ['&lt;First&gt; f3 →', 's1.f →'], objClass: 'First', typeClass: 'type-First', fields: ['str = "CopyTwo"'] },
+          { ptrs: ['&lt;Second&gt; s1 →', 'arr[2] →'], objClass: 'Second', typeClass: 'type-Second', fields: ['str = "CopyOne"', 'f → (מצביע ל-f3)'] },
+          { ptrs: ['&lt;Third&gt; t →'], objClass: 'Third', typeClass: 'type-Third', fields: ['curr = 0̸, 1̸, 2̸, 3', 'arr = [→f1, →f2, →s1, null]'] }
+        ],
+        output: '---\n4\nFirstOne\nFirstTwo\nSecond\nFirstCopyOne\nFirstCopyTwo',
+        explain: `
+          <ul>
+            <li>מודפס <span class="code-inline">---</span> ואחריו <span class="code-inline">4</span> (<span class="code-inline">First.count</span>).</li>
+            <li><span class="code-inline">t.print()</span> רצה עד <span class="code-inline">curr = 3</span>:
+              <br>• <span class="code-inline">arr[0].print()</span> (עצם <span class="code-inline">First</span>): מדפיס <span class="code-inline">FirstOne</span>
+              <br>• <span class="code-inline">arr[1].print()</span> (עצם <span class="code-inline">First</span>): מדפיס <span class="code-inline">FirstTwo</span>
+              <br>• <span class="code-inline">arr[2].print()</span> (עצם <span class="code-inline">Second</span> — פולימורפיזם!): מדפיס <span class="code-inline">Second</span>, קורא ל־<span class="code-inline">super.print()</span> (<span class="code-inline">FirstCopyOne</span>), ואז ל־<span class="code-inline">this.f.print()</span> (<span class="code-inline">FirstCopyTwo</span>).
+            </li>
+          </ul>`
+      },
+      {
+        pill: 'ב. שלב 4 (שינוי f1 + סיום)',
+        title: 'שלב 4 — f1.setStr("Five") והדפסה סופית',
+        hlRange: [11, 14],
+        staticText: 'First.count = 0̸, 1̸, 2̸, 3̸, 4',
+        memory: [
+          { ptrs: ['&lt;First&gt; f1 →', 'arr[0] →'], objClass: 'First', typeClass: 'type-First', fields: ['str = "One"̸, "Five"'] },
+          { ptrs: ['&lt;First&gt; f2 →', 'arr[1] →'], objClass: 'First', typeClass: 'type-First', fields: ['str = "Two"'] },
+          { ptrs: ['&lt;First&gt; f3 →', 's1.f →'], objClass: 'First', typeClass: 'type-First', fields: ['str = "CopyTwo"'] },
+          { ptrs: ['&lt;Second&gt; s1 →', 'arr[2] →'], objClass: 'Second', typeClass: 'type-Second', fields: ['str = "CopyOne"', 'f → (מצביע ל-f3)'] },
+          { ptrs: ['&lt;Third&gt; t →'], objClass: 'Third', typeClass: 'type-Third', fields: ['curr = 0̸, 1̸, 2̸, 3', 'arr = [→f1, →f2, →s1, null]'] }
+        ],
+        output: '---\n4\nFirstOne\nFirstTwo\nSecond\nFirstCopyOne\nFirstCopyTwo\n---\n4\nFirstFive\nFirstTwo\nSecond\nFirstCopyOne\nFirstCopyTwo',
+        explain: `
+          <ul>
+            <li><span class="code-inline">f1.setStr("Five")</span> משנה את <span class="code-inline">str</span> של <span class="code-inline">f1</span> ל־<span class="code-inline">"Five"</span>.</li>
+            <li><strong>שימי לב!</strong> <span class="code-inline">arr[0]</span> מצביע לאותו עצם <span class="code-inline">f1</span> — ולכן עכשיו <span class="code-inline">arr[0].print()</span> מדפיס <span class="code-inline">FirstFive</span>!</li>
+            <li>לעומת זאת, <span class="code-inline">s1.str</span> <strong>לא משתנה</strong> (נשאר <span class="code-inline">"CopyOne"</span>), כי <span class="code-inline">s1</span> רק העתיקה מחרוזת בבנאי ולא שמרה מצביע ל־<span class="code-inline">f1</span>.</li>
+            <li><span class="code-inline">First.count</span> נשאר <strong>4</strong>.</li>
+          </ul>`
+      }
+    ];
+
+    let currentIdx = 0;
+    let showSolution = true;
+
+    function toggleSolution() {
+      showSolution = !showSolution;
+      const btn = document.getElementById('toggle-sol-btn');
+      if (showSolution) {
+        btn.textContent = 'הסתר פתרון (מצב תרגול)';
+        btn.classList.remove('hidden-mode');
+      } else {
+        btn.textContent = 'הצג פתרון';
+        btn.classList.add('hidden-mode');
+      }
+      renderContent();
+    }
+
+    function selectStep(idx) {
+      currentIdx = idx;
+      renderNav();
+      renderContent();
+    }
+
+    function renderNav() {
+      const nav = document.getElementById('nav-pills');
+      nav.innerHTML = steps.map((s, idx) => `
+        <button class="pill ${idx === currentIdx ? 'active' : ''}" onclick="selectStep(${idx})">${s.pill}</button>
+      `).join('');
+    }
+
+    function renderHierarchy() {
+      const solHtml = showSolution ? `
+        <div class="solution-grid">
+          <div class="sub-box">
+            <div class="sub-title"><span>תרשים היררכיה (ירושה והכלה)</span></div>
+            <div dir="ltr" style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+              <svg viewBox="0 0 360 220" width="100%" style="max-width:360px; font-family:Consolas, monospace;">
+                <defs>
+                  <marker id="hollow-arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+                    <path d="M 1 1 L 10 6 L 1 11 z" fill="#ffffff" stroke="#7e22ce" stroke-width="1.8"/>
+                  </marker>
+                  <marker id="solid-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+                    <path d="M 0 1 L 9 5 L 0 9 z" fill="#db2777"/>
+                  </marker>
+                </defs>
+
+                <!-- Object -->
+                <rect x="130" y="10" width="100" height="32" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+                <text x="180" y="31" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">Object</text>
+
+                <!-- First -->
+                <rect x="45" y="82" width="100" height="34" rx="8" fill="#f3e8ff" stroke="#c084fc" stroke-width="2"/>
+                <text x="95" y="104" text-anchor="middle" font-size="13" font-weight="700" fill="#7e22ce">First</text>
+
+                <!-- Third -->
+                <rect x="215" y="82" width="100" height="34" rx="8" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
+                <text x="265" y="104" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">Third</text>
+
+                <!-- Second -->
+                <rect x="45" y="170" width="100" height="34" rx="8" fill="#fce7f3" stroke="#f472b6" stroke-width="2"/>
+                <text x="95" y="192" text-anchor="middle" font-size="13" font-weight="700" fill="#be185d">Second</text>
+
+                <!-- Inheritance: First -> Object -->
+                <line x1="95" y1="82" x2="150" y2="45" stroke="#7e22ce" stroke-width="2" marker-end="url(#hollow-arrow)"/>
+                <!-- Inheritance: Third -> Object -->
+                <line x1="265" y1="82" x2="210" y2="45" stroke="#7e22ce" stroke-width="2" marker-end="url(#hollow-arrow)"/>
+                <!-- Inheritance: Second -> First (hollow) -->
+                <line x1="78" y1="170" x2="78" y2="119" stroke="#7e22ce" stroke-width="2" marker-end="url(#hollow-arrow)"/>
+
+                <!-- Composition/Association (solid): First <-> Second (First f) -->
+                <line x1="112" y1="116" x2="112" y2="167" stroke="#db2777" stroke-width="2" marker-end="url(#solid-arrow)"/>
+                <text x="120" y="147" font-size="10.5" font-weight="700" fill="#db2777">First f</text>
+
+                <!-- Composition/Association (solid): First -> Third (First[] arr) -->
+                <line x1="145" y1="99" x2="212" y2="99" stroke="#db2777" stroke-width="2" marker-end="url(#solid-arrow)"/>
+                <text x="178" y="92" text-anchor="middle" font-size="10.5" font-weight="700" fill="#db2777">First[]</text>
+              </svg>
+              <div dir="rtl" style="display:flex; gap:14px; flex-wrap:wrap; justify-content:center; font-size:11.5px; color:#4b5563;">
+                <span><strong style="color:#7e22ce;">△ חץ חלול</strong> = ירושה (<code dir="ltr">extends</code>)</span>
+                <span><strong style="color:#db2777;">▶ חץ מלא</strong> = הכלה (תכונה מסוג <code dir="ltr">First</code>)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-box">
+            <div class="sub-title"><span>הסבר לסעיף א'</span></div>
+            <div class="explain-box" style="border:none; padding:0; background:transparent; font-size:13px;">
+              <ul>
+                <li><strong>ירושה (חץ חלול):</strong> <span class="code-inline">First</span> ו־<span class="code-inline">Third</span> יורשות מ־<span class="code-inline">Object</span>, ו־<span class="code-inline">Second</span> יורשת מ־<span class="code-inline">First</span>.</li>
+                <li><strong>הכלה (חץ מלא מ־First ל־Second):</strong> כי בתוך <span class="code-inline">Second</span> יש תכונה <span class="code-inline">private First f;</span>!</li>
+                <li><strong>הכלה (חץ מלא מ־First ל־Third):</strong> כי בתוך <span class="code-inline">Third</span> יש מערך <span class="code-inline">private First[] arr;</span>!</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      ` : `
+        <div class="hidden-placeholder" onclick="toggleSolution()">
+          הפתרון מוסתר במצב תרגול. נסי לצייר קודם את תרשים ההיררכיה במחברת ולחצי כאן כדי לבדוק!
+        </div>
+      `;
+
+      return `
+        <div class="top-bar">
+          <div style="font-size:17px; font-weight:700; color:#be185d;">סעיף א' — תרשים היררכיה בין המחלקות</div>
+          <button class="btn btn-primary" onclick="selectStep(1)">התחל מעקב (סעיף ב') ←</button>
+        </div>
+        ${solHtml}
+      `;
+    }
+
+    function renderContent() {
+      const panel = document.getElementById('content-panel');
+      const sec = steps[currentIdx];
+
+      if (sec.type === 'hierarchy') {
+        panel.innerHTML = renderHierarchy();
+        return;
+      }
+
+      const codeHtml = driverLines.map((line, i) => {
+        const esc = line.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        if (i >= sec.hlRange[0] && i <= sec.hlRange[1]) {
+          return `<span class="hl-line">${esc}</span>`;
+        }
+        return esc;
+      }).join('\n');
+
+      const solHtml = showSolution ? `
+        <div class="solution-grid">
+          <div class="sub-box">
+            <div class="sub-title">
+              <span>תמונת זיכרון</span>
+              <span class="static-chip">${sec.staticText}</span>
+            </div>
+            <div class="mem-list">
+              ${sec.memory.map(m => `
+                <div class="mem-row">
+                  <div class="ptrs">${m.ptrs.map(p => `<div class="ptr-tag">${p}</div>`).join('')}</div>
+                  <div class="obj-box ${m.typeClass}">
+                    <div class="obj-head">${m.objClass}</div>
+                    <div class="obj-fields">${m.fields.map(f => `<div>${f}</div>`).join('')}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="sub-box">
+            <div class="sub-title"><span>פלט מצטבר:</span></div>
+            <div class="output-box">${sec.output}</div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <strong style="color:#be185d;">מה קורה בשלב הזה:</strong>
+          ${sec.explain}
+        </div>
+      ` : `
+        <div class="hidden-placeholder" onclick="toggleSolution()">
+          הפתרון מוסתר במצב תרגול. נסי לעקוב במחברת ולחצי כאן כדי לראות את הזיכרון והפלט!
+        </div>
+      `;
+
+      panel.innerHTML = `
+        <div class="top-bar">
+          <div style="font-size:17px; font-weight:700; color:#be185d;">${sec.title}</div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" ${currentIdx <= 0 ? 'disabled' : ''} onclick="selectStep(${currentIdx - 1})">→ הקודם</button>
+            <button class="btn btn-primary" ${currentIdx >= steps.length - 1 ? 'disabled' : ''} onclick="selectStep(${currentIdx + 1})">הבא ←</button>
+          </div>
+        </div>
+
+        <pre dir="ltr">${codeHtml}</pre>
+        ${solHtml}
+      `;
+    }
+
+    renderNav();
+    renderContent();
+  </script>
+</body>
+</html>

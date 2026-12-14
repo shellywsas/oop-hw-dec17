@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>בוחן 2 — מדעי המחשב (ירושה, פולימורפיזם ו-static)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: #fdf2f8;
+      color: #3b0764;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: #fce7f3;
+      border-bottom: 1px solid #f9a8d4;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      color: #be185d;
+    }
+    .subtitle {
+      font-size: 12.5px;
+      color: #831843;
+    }
+    .nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 20px;
+      background: #fff1f2;
+      border-bottom: 1px solid #fbcfe8;
+    }
+    .pill {
+      border: 1px solid #f9a8d4;
+      background: #ffffff;
+      color: #9d174d;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill:hover { border-color: #db2777; background: #fdf2f8; }
+    .pill.active {
+      background: #ec4899;
+      border-color: #db2777;
+      color: #ffffff;
+    }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1520px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: #ffffff;
+      border: 1px solid #fbcfe8;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(219, 39, 119, 0.06);
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #9d174d;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #fce7f3;
+      padding-bottom: 8px;
+    }
+    .badge {
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #fce7f3;
+      color: #be185d;
+      border: 1px solid #f9a8d4;
+    }
+    pre {
+      margin: 0;
+      background: #fff9fb;
+      border: 1px solid #fbcfe8;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12.2px;
+      line-height: 1.45;
+      color: #1f2937;
+      overflow-x: auto;
+      text-align: left;
+      direction: ltr;
+    }
+    .kw { color: #be185d; font-weight: 700; }
+    .cls { color: #7e22ce; font-weight: 700; }
+    .str { color: #059669; }
+    .num { color: #d97706; font-weight: 600; }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .btn {
+      border: 1px solid #f9a8d4;
+      background: #ffffff;
+      color: #9d174d;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: #fdf2f8; border-color: #db2777; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary {
+      background: #ec4899;
+      border-color: #db2777;
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: #db2777; }
+    .btn-toggle {
+      background: #db2777;
+      border-color: #be185d;
+      color: #fff;
+    }
+    .btn-toggle.hidden-mode {
+      background: #9333ea;
+      border-color: #7e22ce;
+    }
+    .solution-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 14px;
+    }
+    @media (max-width: 750px) {
+      .solution-grid { grid-template-columns: 1fr; }
+    }
+    .sub-box {
+      background: #fff9fb;
+      border: 1px solid #fbcfe8;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .sub-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #be185d;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .static-chip {
+      direction: ltr;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+    }
+    .mem-list {
+      direction: ltr;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+    }
+    .mem-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ptrs {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 112px;
+    }
+    .ptr-tag {
+      background: #fce7f3;
+      color: #9d174d;
+      border: 1px solid #f9a8d4;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .obj-box {
+      flex: 1;
+      border: 2px solid #f472b6;
+      border-radius: 8px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+    .obj-box.type-Base { border-color: #c084fc; }
+    .obj-box.type-Mid { border-color: #f472b6; }
+    .obj-box.type-Top { border-color: #38bdf8; }
+    .obj-head {
+      text-align: center;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-bottom: 1px solid #fce7f3;
+    }
+    .obj-box.type-Base .obj-head { background: #f3e8ff; color: #7e22ce; }
+    .obj-box.type-Mid .obj-head { background: #fce7f3; color: #be185d; }
+    .obj-box.type-Top .obj-head { background: #e0f2fe; color: #0369a1; }
+    .obj-fields {
+      padding: 6px 10px;
+      line-height: 1.5;
+      color: #1f2937;
+    }
+    .output-box {
+      direction: ltr;
+      text-align: left;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #047857;
+      font-weight: 600;
+      white-space: pre-wrap;
+    }
+    .explain-box {
+      background: #fff9fb;
+      border: 1px solid #fbcfe8;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: #374151;
+    }
+    .explain-box ul {
+      margin: 6px 0 0 0;
+      padding-right: 18px;
+    }
+    .explain-box li { margin-bottom: 6px; }
+    .code-inline {
+      direction: ltr;
+      display: inline-block;
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+      background: #fce7f3;
+      border: 1px solid #f9a8d4;
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: #9d174d;
+    }
+    .hidden-placeholder {
+      text-align: center;
+      padding: 36px 16px;
+      color: #9d174d;
+      border: 1px dashed #f9a8d4;
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff9fb;
+      cursor: pointer;
+    }
+    .note-banner {
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .tree-box {
+      direction: ltr;
+      text-align: center;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .tree-node {
+      padding: 6px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      border: 2px solid #f472b6;
+      background: #fff;
+    }
+    .tree-node.obj { border-color: #94a3b8; background: #f1f5f9; color: #334155; }
+    .tree-node.base { border-color: #c084fc; background: #f3e8ff; color: #7e22ce; }
+    .tree-node.mid { border-color: #f472b6; background: #fce7f3; color: #be185d; }
+    .tree-node.top { border-color: #38bdf8; background: #e0f2fe; color: #0369a1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>בוחן 2 — מדעי המחשב (ירושה, פולימורפיזם ו-static)</h1>
+      <div class="subtitle">שאלון שני, בוחן 2 • המחלקות Base, Mid, Top + תמונות זיכרון, פלט והסברים (Test1–Test4)</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <a class="btn" href="https://www.youtube.com/watch?v=LxM-aaA77rk" target="_blank" style="text-decoration:none;">סרטון הפתרון ביוטיוב ↗</a>
+      <button id="toggle-sol-btn" class="btn btn-toggle" onclick="toggleSolution()">הסתר פתרון (מצב תרגול)</button>
+    </div>
+  </header>
+
+  <div class="nav-pills" id="nav-pills"></div>
+
+  <main>
+    <!-- Left sticky column: Base, Mid, Top -->
+    <section class="panel">
+      <div class="panel-title">
+        <span>המחלקות Base, Mid, Top</span>
+        <span class="badge">תמיד מול העיניים</span>
+      </div>
+      <div class="note-banner">
+        <strong>שימי לב לשני הבנאים של Base:</strong>
+        הבנאי הריק <code dir="ltr">Base()</code> <strong>כן</strong> מעלה את <code dir="ltr">counter</code> ב־1, ואילו <code dir="ltr">Base(int x)</code> <strong>לא</strong> משנה את <code dir="ltr">counter</code>!
+      </div>
+      <pre dir="ltr"><span class="kw">class</span> <span class="cls">Base</span> {
+    <span class="kw">public static int</span> counter = <span class="num">0</span>;
+    <span class="kw">private int</span> id;
+
+    <span class="kw">public</span> Base() {
+        counter++;
+        id = counter;
+    }
+
+    <span class="kw">public</span> Base(<span class="kw">int</span> x) {
+        id = x;
+    }
+
+    <span class="kw">public</span> String toString() {
+        <span class="kw">return</span> counter + <span class="str">", "</span> + id;
+    }
+}
+
+<span class="kw">class</span> <span class="cls">Mid</span> <span class="kw">extends</span> <span class="cls">Base</span> {
+    <span class="kw">private</span> String name;
+
+    <span class="kw">public</span> Mid() {
+        name = <span class="str">"Alpha"</span>;
+    }
+
+    <span class="kw">public</span> Mid(String s) {
+        <span class="kw">super</span>(<span class="num">20</span>);
+        name = s;
+    }
+
+    <span class="kw">public</span> String toString() {
+        <span class="kw">return super</span>.toString() + <span class="str">" "</span> + name;
+    }
+}
+
+<span class="kw">class</span> <span class="cls">Top</span> <span class="kw">extends</span> <span class="cls">Mid</span> {
+    <span class="kw">private</span> String tag;
+
+    <span class="kw">public</span> Top(String t) {
+        tag = t;
+    }
+
+    <span class="kw">public</span> String toString() {
+        <span class="kw">return super</span>.toString() + <span class="str">" "</span> + tag;
+    }
+}</pre>
+    </section>
+
+    <!-- Right column -->
+    <section class="right-col">
+      <div class="panel" id="content-panel"></div>
+    </section>
+  </main>
+
+  <script>
+    const sections = [
+      {
+        id: 'overview',
+        pill: 'עץ ירושה + כללים',
+        title: 'עץ הירושה וכללי זהב לבוחן 2',
+        type: 'overview'
+      },
+      {
+        id: 1,
+        pill: 'תרגיל 1 (Test1)',
+        title: 'תרגיל 1 — Test1',
+        codeHtml: `<span class="cls">Base</span> a = <span class="kw">new</span> <span class="cls">Base</span>();\n<span class="cls">Mid</span> b = <span class="kw">new</span> <span class="cls">Mid</span>(<span class="str">"Fast"</span>);\n\nSystem.out.println(a);\nSystem.out.println(b);`,
+        staticText: 'Base.counter = 0̸, 1',
+        memory: [
+          { ptrs: ['&lt;Base&gt; a →'], objClass: 'Base', typeClass: 'type-Base', fields: ['id = 1'] },
+          { ptrs: ['&lt;Mid&gt; b →'], objClass: 'Mid', typeClass: 'type-Mid', fields: ['id = 20', 'name = "Fast"'] }
+        ],
+        output: '1, 1\n1, 20 Fast',
+        explain: `
+          <ul>
+            <li><strong>שורה 1:</strong> <span class="code-inline">new Base()</span> מפעיל את הבנאי הריק: <span class="code-inline">counter</span> עולה מ־0 ל־<strong>1</strong>, ו־<span class="code-inline">a.id = 1</span>.</li>
+            <li><strong>שורה 2:</strong> <span class="code-inline">new Mid("Fast")</span> קורא ל־<span class="code-inline">super(20)</span> (כלומר <span class="code-inline">Base(20)</span>), ולכן <span class="code-inline">b.id = 20</span> ו־<span class="code-inline">counter</span> <strong>נשאר 1</strong>! אחר כך <span class="code-inline">b.name = "Fast"</span>.</li>
+            <li><strong>הדפסות:</strong> <span class="code-inline">a.toString()</span> מחזיר <span class="code-inline">1, 1</span>, ו־<span class="code-inline">b.toString()</span> מחזיר <span class="code-inline">1, 20 Fast</span>.</li>
+          </ul>`
+      },
+      {
+        id: 2,
+        pill: 'תרגיל 2 (Test2)',
+        title: 'תרגיל 2 — Test2',
+        codeHtml: `<span class="cls">Base</span> a = <span class="kw">new</span> <span class="cls">Mid</span>(<span class="str">"Run"</span>);\nSystem.out.println(a);`,
+        staticText: 'Base.counter = 0',
+        memory: [
+          { ptrs: ['&lt;Base&gt; a →'], objClass: 'Mid', typeClass: 'type-Mid', fields: ['id = 20', 'name = "Run"'] }
+        ],
+        output: '0, 20 Run',
+        explain: `
+          <ul>
+            <li><strong>פולימורפיזם:</strong> המצביע <span class="code-inline">a</span> הוא מטיפוס <span class="code-inline">Base</span>, אבל העצם בזיכרון הוא <span class="code-inline">Mid</span>.</li>
+            <li><strong>בנאי:</strong> <span class="code-inline">Mid("Run")</span> קורא ל־<span class="code-inline">super(20)</span>, ולכן <span class="code-inline">id = 20</span> ו־<span class="code-inline">Base.counter</span> נשאר <strong>0</strong>.</li>
+            <li><strong>הדפסה:</strong> <span class="code-inline">System.out.println(a)</span> מפעיל בזמן ריצה את <span class="code-inline">toString()</span> של <strong>העצם במלבן (<span class="code-inline">Mid</span>)</strong>, שמחזיר <span class="code-inline">0, 20 Run</span>.</li>
+          </ul>`
+      },
+      {
+        id: 3,
+        pill: 'תרגיל 3 (Test3)',
+        title: 'תרגיל 3 — Test3',
+        codeHtml: `<span class="cls">Base</span> a = <span class="kw">new</span> <span class="cls">Mid</span>(<span class="str">"Jump"</span>);\nSystem.out.println(a);\n\n<span class="cls">Mid</span> b = (<span class="cls">Mid</span>) a;\nSystem.out.println(<span class="str">"After casting: "</span> + b);`,
+        staticText: 'Base.counter = 0',
+        memory: [
+          { ptrs: ['&lt;Base&gt; a →', '&lt;Mid&gt; b →'], objClass: 'Mid', typeClass: 'type-Mid', fields: ['id = 20', 'name = "Jump"'] }
+        ],
+        output: '0, 20 Jump\nAfter casting: 0, 20 Jump',
+        explain: `
+          <ul>
+            <li><strong>הדפסה ראשונה:</strong> <span class="code-inline">a</span> מצביע לעצם <span class="code-inline">Mid</span>, ולכן רץ <span class="code-inline">Mid.toString()</span> ומדפיס <span class="code-inline">0, 20 Jump</span>.</li>
+            <li><strong>המרה (Casting):</strong> <span class="code-inline">Mid b = (Mid) a;</span> — ההמרה מצליחה כי העצם האמיתי בזיכרון הוא אכן <span class="code-inline">Mid</span>! לא נוצר עצם חדש, אלא <span class="code-inline">b</span> מצביע לאותו עצם.</li>
+            <li><strong>הדפסה שנייה:</strong> <span class="code-inline">After casting: 0, 20 Jump</span>.</li>
+          </ul>`
+      },
+      {
+        id: 4,
+        pill: 'תרגיל 4 (Test4)',
+        title: 'תרגיל 4 — Test4 (מערך פולימורפי)',
+        codeHtml: `<span class="cls">Base</span>[] arr = <span class="kw">new</span> <span class="cls">Base</span>[<span class="num">4</span>];\n\narr[<span class="num">0</span>] = <span class="kw">new</span> <span class="cls">Base</span>(<span class="num">5</span>);\narr[<span class="num">1</span>] = <span class="kw">new</span> <span class="cls">Top</span>(<span class="str">"X"</span>);\narr[<span class="num">2</span>] = <span class="kw">new</span> <span class="cls">Mid</span>();\narr[<span class="num">3</span>] = <span class="kw">new</span> <span class="cls">Top</span>(<span class="str">"Y"</span>);\n\n<span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; arr.length; i++) {\n    System.out.println(arr[i]);\n}`,
+        staticText: 'Base.counter = 0̸, 1̸, 2̸, 3',
+        memory: [
+          { ptrs: ['&lt;Base&gt; arr[0] →'], objClass: 'Base', typeClass: 'type-Base', fields: ['id = 5'] },
+          { ptrs: ['&lt;Base&gt; arr[1] →'], objClass: 'Top', typeClass: 'type-Top', fields: ['id = 1', 'name = "Alpha"', 'tag = "X"'] },
+          { ptrs: ['&lt;Base&gt; arr[2] →'], objClass: 'Mid', typeClass: 'type-Mid', fields: ['id = 2', 'name = "Alpha"'] },
+          { ptrs: ['&lt;Base&gt; arr[3] →'], objClass: 'Top', typeClass: 'type-Top', fields: ['id = 3', 'name = "Alpha"', 'tag = "Y"'] }
+        ],
+        output: '3, 5\n3, 1 Alpha X\n3, 2 Alpha\n3, 3 Alpha Y',
+        explain: `
+          <ul>
+            <li><strong>תא 0:</strong> <span class="code-inline">new Base(5)</span> לא משנה את <span class="code-inline">counter</span> (נשאר 0), <span class="code-inline">id = 5</span>.</li>
+            <li><strong>תא 1:</strong> <span class="code-inline">new Top("X")</span> קורא אוטומטית ל־<span class="code-inline">Mid()</span> ← שקורא ל־<span class="code-inline">Base()</span>! לכן <span class="code-inline">counter</span> עולה ל־<strong>1</strong>, <span class="code-inline">id = 1</span>, <span class="code-inline">name = "Alpha"</span>, <span class="code-inline">tag = "X"</span>.</li>
+            <li><strong>תא 2:</strong> <span class="code-inline">new Mid()</span> קורא אוטומטית ל־<span class="code-inline">Base()</span> ← <span class="code-inline">counter</span> עולה ל־<strong>2</strong>, <span class="code-inline">id = 2</span>, <span class="code-inline">name = "Alpha"</span>.</li>
+            <li><strong>תא 3:</strong> <span class="code-inline">new Top("Y")</span> קורא ל־<span class="code-inline">Mid()</span> ← ל־<span class="code-inline">Base()</span> ← <span class="code-inline">counter</span> עולה ל־<strong>3</strong>, <span class="code-inline">id = 3</span>, <span class="code-inline">name = "Alpha"</span>, <span class="code-inline">tag = "Y"</span>.</li>
+            <li><strong>המלכודת בהדפסה!</strong> הלולאה רצה <strong>אחרי</strong> שכל 4 העצמים כבר נוצרו, ולכן ערך <span class="code-inline">Base.counter</span> בזמן ההדפסה הוא <strong>3</strong> בכל השורות!</li>
+          </ul>`
+      }
+    ];
+
+    let currentIdx = 0;
+    let showSolution = true;
+
+    function toggleSolution() {
+      showSolution = !showSolution;
+      const btn = document.getElementById('toggle-sol-btn');
+      if (showSolution) {
+        btn.textContent = 'הסתר פתרון (מצב תרגול)';
+        btn.classList.remove('hidden-mode');
+      } else {
+        btn.textContent = 'הצג פתרון';
+        btn.classList.add('hidden-mode');
+      }
+      renderContent();
+    }
+
+    function selectSection(idx) {
+      currentIdx = idx;
+      renderNav();
+      renderContent();
+    }
+
+    function renderNav() {
+      const nav = document.getElementById('nav-pills');
+      nav.innerHTML = sections.map((s, idx) => `
+        <button class="pill ${idx === currentIdx ? 'active' : ''}" onclick="selectSection(${idx})">${s.pill}</button>
+      `).join('');
+    }
+
+    function renderOverview() {
+      return `
+        <div class="top-bar">
+          <div style="font-size:17px; font-weight:700; color:#be185d;">עץ הירושה וכללי זהב לבוחן 2</div>
+          <button class="btn btn-primary" onclick="selectSection(1)">התחל בתרגיל 1 ←</button>
+        </div>
+
+        <div class="solution-grid">
+          <div class="sub-box">
+            <div class="sub-title"><span>עץ הירושה</span></div>
+            <div class="tree-box">
+              <div class="tree-node obj">Object</div>
+              <div>▲</div>
+              <div class="tree-node base">Base (static counter, id)</div>
+              <div>▲</div>
+              <div class="tree-node mid">Mid (+name)</div>
+              <div>▲</div>
+              <div class="tree-node top">Top (+tag)</div>
+            </div>
+          </div>
+
+          <div class="sub-box">
+            <div class="sub-title"><span>3 דגשים חשובים לבוחן 2</span></div>
+            <div class="explain-box" style="border:none; padding:0; background:transparent; font-size:13px;">
+              <ul>
+                <li><strong><span class="code-inline">super()</span> אוטומטי:</strong> בבנאי <span class="code-inline">Mid()</span> ובבנאי <span class="code-inline">Top(t)</span> לא כתוב <span class="code-inline">super(...)</span>, ולכן Java קוראת אוטומטית לבנאי הריק של האב.</li>
+                <li><strong>משתנה <span class="code-inline">static</span>:</strong> <span class="code-inline">Base.counter</span> משותף לכל העצמים! כשמדפיסים אותו בלולאה בסוף, לוקחים את הערך האחרון שלו.</li>
+                <li><strong><span class="code-inline">toString()</span>:</strong> כשמדפיסים עצם (<span class="code-inline">System.out.println(a)</span>), תמיד רצה ה־<span class="code-inline">toString()</span> של <strong>העצם במלבן</strong>!</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderContent() {
+      const panel = document.getElementById('content-panel');
+      const sec = sections[currentIdx];
+
+      if (sec.type === 'overview') {
+        panel.innerHTML = renderOverview();
+        return;
+      }
+
+      const solHtml = showSolution ? `
+        <div class="solution-grid">
+          <div class="sub-box">
+            <div class="sub-title">
+              <span>תמונת זיכרון</span>
+              <span class="static-chip">${sec.staticText}</span>
+            </div>
+            <div class="mem-list">
+              ${sec.memory.map(m => `
+                <div class="mem-row">
+                  <div class="ptrs">${m.ptrs.map(p => `<div class="ptr-tag">${p}</div>`).join('')}</div>
+                  <div class="obj-box ${m.typeClass}">
+                    <div class="obj-head">${m.objClass}</div>
+                    <div class="obj-fields">${m.fields.map(f => `<div>${f}</div>`).join('')}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="sub-box">
+            <div class="sub-title"><span>פלט:</span></div>
+            <div class="output-box">${sec.output}</div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <strong style="color:#be185d;">הסבר שלב אחרי שלב:</strong>
+          ${sec.explain}
+        </div>
+      ` : `
+        <div class="hidden-placeholder" onclick="toggleSolution()">
+          הפתרון מוסתר במצב תרגול. נסי לפתור קודם במחברת ולחצי כאן (או על הכפתור למעלה) כדי לגלות את הפתרון!
+        </div>
+      `;
+
+      panel.innerHTML = `
+        <div class="top-bar">
+          <div style="font-size:17px; font-weight:700; color:#be185d;">${sec.title}</div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" ${currentIdx <= 1 ? 'disabled' : ''} onclick="selectSection(${currentIdx - 1})">→ הקודם</button>
+            <button class="btn btn-primary" ${currentIdx >= sections.length - 1 ? 'disabled' : ''} onclick="selectSection(${currentIdx + 1})">הבא ←</button>
+          </div>
+        </div>
+
+        <pre dir="ltr">${sec.codeHtml}</pre>
+        ${solHtml}
+      `;
+    }
+
+    renderNav();
+    renderContent();
+  </script>
+</body>
+</html>
